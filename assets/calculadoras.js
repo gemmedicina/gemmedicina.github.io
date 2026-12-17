@@ -12,9 +12,9 @@
       pt: 'Informe peso e estatura.',
       en: 'Enter weight and height.'
     },
-    bmiHeight: {
-      pt: 'Para o IMC, informe uma estatura entre 50 e 250 cm.',
-      en: 'For BMI, enter a height between 50 and 250 cm.'
+    invalidHeight: {
+      pt: 'Informe uma estatura entre 50 e 250 cm.',
+      en: 'Enter a height between 50 and 250 cm.'
     },
     bmiUnderweight: {pt: 'Baixo peso.', en: 'Underweight.'},
     bmiHealthy: {pt: 'Faixa de peso adequada.', en: 'Healthy weight range.'},
@@ -93,25 +93,30 @@
   let results;
   let invalidMeasurements = false;
 
+  const validHeight = height => height >= 50 && height <= 250;
+  // Correct floating-point noise at a cutoff without rounding the displayed value.
+  const atLeast = (value, cutoff) => value >= cutoff ||
+    cutoff - value <= 4 * Number.EPSILON * Math.abs(cutoff);
   function bmiIndex(weight, height) {
+    if (height !== undefined && !validHeight(height)) return {message: 'invalidHeight'};
     if (weight === undefined || height === undefined) return {message: 'bmiMeasurements'};
-    if (height < 50 || height > 250) return {message: 'bmiHeight'};
     const value = weight / Math.pow(height / 100, 2);
     let message = 'bmiHealthy';
-    if (value >= 30) message = 'bmiObesity';
-    else if (value >= 25) message = 'bmiOverweight';
-    else if (value < 18.5) message = 'bmiUnderweight';
+    if (atLeast(value, 30)) message = 'bmiObesity';
+    else if (atLeast(value, 25)) message = 'bmiOverweight';
+    else if (!atLeast(value, 18.5)) message = 'bmiUnderweight';
     return {value, digits: 1, message};
   }
 
   function waistHeightIndex(waist, height, bmi) {
+    if (height !== undefined && !validHeight(height)) return {message: 'invalidHeight'};
     if (waist === undefined || height === undefined) return {message: 'waistHeightMeasurements'};
     const value = waist / height;
     if (!Number.isFinite(value)) return {message: 'ratioOutOfRange'};
 
     let message = 'waistHeightBelowRange';
     if (bmi === undefined) message = 'bmiMissing';
-    else if (bmi >= 35) message = 'bmiOutsideRange';
+    else if (atLeast(bmi, 35)) message = 'bmiOutsideRange';
     else if (value >= 0.60) message = 'waistHeightHigh';
     else if (value >= 0.50) message = 'waistHeightIncreased';
     else if (value >= 0.40) message = 'waistHeightHealthy';
